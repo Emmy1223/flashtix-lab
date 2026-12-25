@@ -1,0 +1,11 @@
+bind 0.0.0.0
+protected-mode yes
+port 6379
+daemonize yes
+supervised systemd
+dir /var/lib/redis
+requirepass {{ redis_pass }}
+masterauth {{ redis_pass }}
+{% if redis_role == 'replica' %}
+replicaof 192.168.56.12 6379
+{% endif %}

@@ -1,0 +1,28 @@
+- name: Install PostgreSQL and Python driver
+  apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+    state: present
+
+- name: Allow PostgreSQL only from web-vm IP
+  lineinfile:
+    path: /etc/postgresql/14/main/pg_hba.conf
+    regexp: '^#?\s*host\s+all\s+all\s+192\.168\.56\.10/32'
+    line: 'host    all             all             192.168.56.10/32         scram-sha-256'
+    insertafter: '^# IPv4 local connections:'
+  notify: restart postgresql
+
+- name: Set PostgreSQL listen_addresses
+  lineinfile:
+    path: /etc/postgresql/14/main/postgresql.conf
+    regexp: "^#?listen_addresses\\s*="
+    line: "listen_addresses = '192.168.56.11'"
+  notify: restart postgresql
+
+- name: Ensure handlers directory exists
+  file:
+    path: /etc/ansible-handlers-placeholder
+    state: directory
+  changed_when: false

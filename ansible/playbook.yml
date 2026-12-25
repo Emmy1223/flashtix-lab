@@ -1,0 +1,23 @@
+- name: Provision and configure all FlashTix tiers
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Configure PostgreSQL Database Tier
+  hosts: db
+  become: true
+  roles:
+    - db
+
+- name: Configure Redis and Sentinel HA Tier
+  hosts: redis
+  become: true
+  roles:
+    - redis_sentinel
+
+- name: Configure Apache Web Tier and deploy FlashTix App
+  hosts: web
+  become: true
+  roles:
+    - web

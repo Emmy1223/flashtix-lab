@@ -1,0 +1,32 @@
+- name: Install Redis server
+  apt:
+    name:
+      - redis-server
+    state: present
+
+- name: Configure Redis authentication and master/replica role
+  template:
+    src: redis.conf.j2
+    dest: /etc/redis/redis.conf
+    owner: redis
+    group: redis
+    mode: '0640'
+  notify: restart redis
+
+- name: Configure Redis Sentinel
+  template:
+    src: sentinel.conf.j2
+    dest: /etc/redis/sentinel.conf
+    owner: redis
+    group: redis
+    mode: '0640'
+  notify: restart sentinel
+
+- name: Ensure Redis and Sentinel services are enabled and running
+  systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: yes
+  loop:
+    - redis-server
+    - redis-sentinel
