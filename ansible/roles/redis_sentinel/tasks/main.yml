@@ -4,6 +4,22 @@
       - redis-server
     state: present
 
+- name: Ensure Redis runtime directory exists
+  file:
+    path: /var/lib/redis
+    state: directory
+    owner: redis
+    group: redis
+    mode: '0755'
+
+- name: Ensure Sentinel config directory permissions
+  file:
+    path: /etc/redis
+    state: directory
+    owner: redis
+    group: redis
+    mode: '0755'
+
 - name: Configure Redis authentication and master/replica role
   template:
     src: redis.conf.j2
@@ -19,14 +35,49 @@
     dest: /etc/redis/sentinel.conf
     owner: redis
     group: redis
-    mode: '0640'
+    mode: '0644'
   notify: restart sentinel
 
-- name: Ensure Redis and Sentinel services are enabled and running
+- name: Enable and start Redis server
   systemd:
-    name: "{{ item }}"
+    name: redis-server
     state: started
     enabled: yes
-  loop:
-    - redis-server
-    - redis-sentinel
+
+- name: Create redis-sentinel systemd unit
+  copy:
+    dest: /etc/systemd/system/redis-sentinel.service
+    content: |
+      [Unit]
+      Description=Redis Sentinel
+      After=network.target redis-server.service
+
+      [Service]
+      Type=simple
+      User=redis
+      Group=redis
+      ExecStart=/usr/bin/redis-server /etc/redis/sentinel.conf --sentinel
+      ExecStop=/usr/bin/redis-cli -p 26379 -a {{ redis_pass }} --no-auth-warning shutdown
+      Restart=on-failure
+      LimitNOFILE=65535
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  notify: restart sentinel
+
+- name: Reload systemd daemon
+  systemd:
+    daemon_reload: yes
+
+- name: Ensure Redis Sentinel is running and enabled
+  systemd:
+    name: redis-sentinel
+    state: started
+    enabled: yes
+
+- name: Verify Sentinel is listening on port 26379
+  shell: redis-cli -p 26379 -a "{{ redis_pass }}" --no-auth-warning ping
+  register: sentinel_ping
+  failed_when: "'PONG' not in sentinel_ping.stdout"
+  changed_when: false

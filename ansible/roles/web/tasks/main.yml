@@ -18,7 +18,7 @@
 
 - name: Copy application code
   copy:
-    src: "{{ playbook_dir }}/../../app/"
+    src: "{{ playbook_dir }}/../app/"
     dest: /var/www/flashtix/
     owner: www-data
     group: www-data

@@ -1,7 +1,7 @@
 port 26379
 bind 0.0.0.0
-daemonize yes
 protected-mode yes
+dir /var/lib/redis
 requirepass {{ redis_pass }}
 sentinel monitor mymaster 192.168.56.12 6379 1
 sentinel auth-pass mymaster {{ redis_pass }}
