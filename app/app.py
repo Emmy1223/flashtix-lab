@@ -2,7 +2,7 @@ import os
 import uuid
 import psycopg2 # type: ignore
 from psycopg2 import pool # type: ignore
-from flask import Flask, request, jsonify # pyright: ignore[reportMissingImports]
+from flask import Flask, request, jsonify, send_from_directory # pyright: ignore[reportMissingImports]
 from redis.sentinel import Sentinel # pyright: ignore[reportMissingImports]
 
 app = Flask(__name__)
@@ -41,6 +41,10 @@ def get_redis_master():
 
 def get_redis_replica():
     return sentinel.slave_for("mymaster", socket_timeout=0.5, password=REDIS_PASS)
+
+@app.route("/", methods=["GET"])
+def index():
+    return send_from_directory("/var/www/flashtix", "index.html")
 
 @app.route("/health", methods=["GET"])
 def health():

@@ -1,0 +1,9 @@
+import os, sys
+
+os.environ["DB_HOST"] = {{ hostvars['db-vm']['ansible_host'] | to_json }}
+os.environ["DB_PASS"] = {{ db_pass | to_json }}
+os.environ["REDIS_PASS"] = {{ redis_pass | to_json }}
+os.environ["API_TOKEN"] = {{ api_token | to_json }}
+
+sys.path.insert(0, "/var/www/flashtix")
+from app import app as application
