@@ -60,3 +60,17 @@
   become_user: postgres
   command: psql -d flashtix -f /tmp/schema.sql
   changed_when: false
+
+- name: Set table and sequence ownership for flashtix_user
+  become_user: postgres
+  command: >
+    psql -d flashtix -c "
+    ALTER TABLE events OWNER TO flashtix_user;
+    ALTER TABLE seats OWNER TO flashtix_user;
+    ALTER TABLE bookings OWNER TO flashtix_user;
+    ALTER SEQUENCE events_id_seq OWNER TO flashtix_user;
+    ALTER SEQUENCE seats_id_seq OWNER TO flashtix_user;
+    ALTER SEQUENCE bookings_id_seq OWNER TO flashtix_user;
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO flashtix_user;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO flashtix_user;"
+  changed_when: false

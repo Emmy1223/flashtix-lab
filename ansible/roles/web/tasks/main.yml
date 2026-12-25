@@ -57,3 +57,12 @@
     name: apache2
     state: restarted
     enabled: yes
+
+- name: Configure WSGI entry point
+  template:
+    src: flashtix.wsgi.j2
+    dest: /var/www/flashtix/flashtix.wsgi
+    owner: www-data
+    group: www-data
+    mode: '0640'
+  notify: restart apache

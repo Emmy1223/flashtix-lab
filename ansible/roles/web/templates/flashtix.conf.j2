@@ -1,12 +1,9 @@
 <VirtualHost *:80>
     ServerName web-vm
+    WSGIPassAuthorization On
+
     WSGIDaemonProcess flashtix user=www-data group=www-data threads=5
     WSGIScriptAlias / /var/www/flashtix/flashtix.wsgi
-
-    SetEnv DB_HOST {{ hostvars['db-vm']['ansible_host'] }}
-    SetEnv DB_PASS {{ db_pass }}
-    SetEnv REDIS_PASS {{ redis_pass }}
-    SetEnv API_TOKEN {{ api_token }}
 
     <Directory /var/www/flashtix>
         WSGIProcessGroup flashtix
@@ -14,6 +11,6 @@
         Require all granted
     </Directory>
 
-    ErrorLog ${APACHE_LOG_DIR}/flashtix_error.log
-    CustomLog ${APACHE_LOG_DIR}/flashtix_access.log combined
+    ErrorLog /var/log/apache2/flashtix_error.log
+    CustomLog /var/log/apache2/flashtix_access.log combined
 </VirtualHost>

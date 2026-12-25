@@ -1,9 +1,9 @@
 import os
 import uuid
-import psycopg2
-from psycopg2 import pool
-from flask import Flask, request, jsonify
-from redis.sentinel import Sentinel
+import psycopg2 # type: ignore
+from psycopg2 import pool # type: ignore
+from flask import Flask, request, jsonify # pyright: ignore[reportMissingImports]
+from redis.sentinel import Sentinel # pyright: ignore[reportMissingImports]
 
 app = Flask(__name__)
 
