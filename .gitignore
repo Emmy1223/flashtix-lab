@@ -1,0 +1,8 @@
+﻿.vagrant/
+*.log
+.env
+*.pem
+secrets/
+ansible/vault_pass.txt
+__pycache__/
+*.pyc
