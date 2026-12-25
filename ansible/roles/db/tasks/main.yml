@@ -6,6 +6,13 @@
       - python3-psycopg2
     state: present
 
+- name: Set PostgreSQL listen_addresses
+  lineinfile:
+    path: /etc/postgresql/14/main/postgresql.conf
+    regexp: "^#?listen_addresses\\s*="
+    line: "listen_addresses = '192.168.56.11'"
+  notify: restart postgresql
+
 - name: Allow PostgreSQL only from web-vm IP
   lineinfile:
     path: /etc/postgresql/14/main/pg_hba.conf
@@ -14,15 +21,38 @@
     insertafter: '^# IPv4 local connections:'
   notify: restart postgresql
 
-- name: Set PostgreSQL listen_addresses
-  lineinfile:
-    path: /etc/postgresql/14/main/postgresql.conf
-    regexp: "^#?listen_addresses\\s*="
-    line: "listen_addresses = '192.168.56.11'"
-  notify: restart postgresql
+- name: Ensure PostgreSQL is running
+  service:
+    name: postgresql
+    state: restarted
+    enabled: yes
 
-- name: Ensure handlers directory exists
-  file:
-    path: /etc/ansible-handlers-placeholder
-    state: directory
+- name: Create flashtix database user
+  become_user: postgres
+  command: >
+    psql -c "DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'flashtix_user') THEN
+        CREATE ROLE flashtix_user LOGIN PASSWORD '{{ db_pass }}';
+      END IF;
+    END $$;"
+
+- name: Create flashtix database
+  become_user: postgres
+  command: >
+    psql -c "SELECT 1 FROM pg_database WHERE datname = 'flashtix'" 
+  register: db_check
   changed_when: false
+
+- name: Initialize flashtix database if missing
+  become_user: postgres
+  command: createdb -O flashtix_user flashtix
+  when: "'1 row' not in db_check.stdout"
+
+- name: Copy schema.sql to db-vm
+  copy:
+    src: "{{ playbook_dir }}/../../app/schema.sql"
+    dest: /tmp/schema.sql
+
+- name: Apply database schema
+  become_user: postgres
+  command: psql -d flashtix -f /tmp/schema.sql
