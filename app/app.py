@@ -1,4 +1,5 @@
 import os
+import json
 import uuid
 import psycopg2 # type: ignore
 from psycopg2 import pool # type: ignore
@@ -52,12 +53,17 @@ def health():
 
 @app.route("/api/events/<int:event_id>/seats", methods=["GET"])
 def get_seats(event_id):
+    cache_key = f"event:{event_id}:seats"
     try:
         r = get_redis_replica()
-        cache_key = f"event:{event_id}:seats"
         cached = r.get(cache_key)
         if cached:
-            return jsonify({"source": "cache", "data": cached.decode()}), 200
+            decoded = cached.decode()
+            try:
+                data = json.loads(decoded)
+            except Exception:
+                data = decoded
+            return jsonify({"source": "cache", "data": data}), 200
     except Exception:
         pass
 
@@ -69,13 +75,13 @@ def get_seats(event_id):
                 (event_id,)
             )
             rows = cur.fetchall()
-        payload = str([{"id": r[0], "seat": r[1], "status": r[2]} for r in rows])
+        seat_list = [{"id": r[0], "seat": r[1], "status": r[2]} for r in rows]
         try:
             r = get_redis_master()
-            r.setex(cache_key, 10, payload)
+            r.setex(cache_key, 10, json.dumps(seat_list))
         except Exception:
             pass
-        return jsonify({"source": "db", "data": payload}), 200
+        return jsonify({"source": "db", "data": seat_list}), 200
     finally:
         db_pool.putconn(conn)
 

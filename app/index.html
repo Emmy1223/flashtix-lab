@@ -626,7 +626,7 @@
         try {
             const res = await fetch('/api/events/1/seats');
             const json = await res.json();
-            seats = JSON.parse(json.data);
+            seats = typeof json.data === 'string' ? JSON.parse(json.data) : json.data;
 
             const availableCount = seats.filter(s => s.status === 'available').length;
             statsText.textContent = `${availableCount} of ${seats.length} seats available`;
