@@ -1,0 +1,118 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: flashtix-db
+    environment:
+      POSTGRES_DB: flashtix
+      POSTGRES_USER: flashtix_user
+      POSTGRES_PASSWORD: FlashTix_DB_Pass_2026
+    volumes:
+      - ./app/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks:
+      - flashtix-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flashtix_user -d flashtix"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis-1:
+    image: redis:7-alpine
+    container_name: flashtix-redis-1
+    command: ["redis-server", "--requirepass", "FlashTix_Redis_Pass_2026", "--masterauth", "FlashTix_Redis_Pass_2026"]
+    networks:
+      flashtix-net:
+        ipv4_address: 172.28.0.12
+
+  redis-2:
+    image: redis:7-alpine
+    container_name: flashtix-redis-2
+    command: ["redis-server", "--requirepass", "FlashTix_Redis_Pass_2026", "--masterauth", "FlashTix_Redis_Pass_2026", "--replicaof", "redis-1", "6379"]
+    depends_on:
+      - redis-1
+    networks:
+      flashtix-net:
+        ipv4_address: 172.28.0.13
+
+  sentinel-1:
+    image: redis:7-alpine
+    container_name: flashtix-sentinel-1
+    depends_on:
+      - redis-1
+      - redis-2
+    command: >
+      sh -c "printf 'port 26379\nbind 0.0.0.0\nprotected-mode no\nrequirepass FlashTix_Redis_Pass_2026\nsentinel monitor mymaster 172.28.0.12 6379 1\nsentinel auth-pass mymaster FlashTix_Redis_Pass_2026\nsentinel down-after-milliseconds mymaster 3000\nsentinel failover-timeout mymaster 10000\nsentinel parallel-syncs mymaster 1\n' > /tmp/sentinel.conf && redis-server /tmp/sentinel.conf --sentinel"
+    networks:
+      flashtix-net:
+        ipv4_address: 172.28.0.14
+
+  sentinel-2:
+    image: redis:7-alpine
+    container_name: flashtix-sentinel-2
+    depends_on:
+      - redis-1
+      - redis-2
+    command: >
+      sh -c "printf 'port 26379\nbind 0.0.0.0\nprotected-mode no\nrequirepass FlashTix_Redis_Pass_2026\nsentinel monitor mymaster 172.28.0.12 6379 1\nsentinel auth-pass mymaster FlashTix_Redis_Pass_2026\nsentinel down-after-milliseconds mymaster 3000\nsentinel failover-timeout mymaster 10000\nsentinel parallel-syncs mymaster 1\n' > /tmp/sentinel.conf && redis-server /tmp/sentinel.conf --sentinel"
+    networks:
+      flashtix-net:
+        ipv4_address: 172.28.0.15
+
+  sentinel-3:
+    image: redis:7-alpine
+    container_name: flashtix-sentinel-2
+    depends_on:
+      - redis-1
+      - redis-2
+    entrypoint: >
+      sh -c "cat <<EOF > /tmp/sentinel.conf
+      port 26379
+      bind 0.0.0.0
+      protected-mode no
+      requirepass FlashTix_Redis_Pass_2026
+      sentinel monitor mymaster 172.28.0.12 6379 1
+      sentinel auth-pass mymaster FlashTix_Redis_Pass_2026
+      sentinel down-after-milliseconds mymaster 3000
+      sentinel failover-timeout mymaster 10000
+      sentinel parallel-syncs mymaster 1
+      EOF
+      redis-server /tmp/sentinel.conf --sentinel"
+    networks:
+      flashtix-net:
+        ipv4_address: 172.28.0.15
+
+  web:
+    image: python:3.11-slim
+    container_name: flashtix-web
+    working_dir: /var/www/flashtix
+    volumes:
+      - ./app:/var/www/flashtix
+    environment:
+      DB_HOST: db
+      DB_PASS: FlashTix_DB_Pass_2026
+      REDIS_PASS: FlashTix_Redis_Pass_2026
+      API_TOKEN: flashtix-secure-token-2026
+      REDIS_SENTINELS: "172.28.0.14:26379,172.28.0.15:26379"
+    command: >
+      sh -c "pip install --no-cache-dir -r requirements.txt &&
+             python app.py"
+    ports:
+      - "8080:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+      sentinel-1:
+        condition: service_started
+      sentinel-2:
+        condition: service_started
+    networks:
+      - flashtix-net
+
+networks:
+  flashtix-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

@@ -258,9 +258,14 @@
 
         .seat.booked {
             background: #eeece6;
-            border-color: #e1dfd8;
-            color: #a6a49c;
-            cursor: not-allowed;
+            border-color: #d8d4cc;
+            color: #9b988f;
+            cursor: pointer;
+        }
+
+        .seat.booked:hover {
+            border-color: var(--warn);
+            color: var(--warn);
         }
 
         .booking-form {
@@ -478,7 +483,7 @@
         <div class="wrap">
             <div class="section-head">
                 <h2>Reserve a seat</h2>
-                <p>Pick an available seat below and confirm with your user ID. The list updates from the live API.</p>
+                <p>Pick an available seat below to book, or click a booked seat to cancel its reservation.</p>
             </div>
 
             <div class="booking-layout">
@@ -534,7 +539,7 @@
                 <div>
                     <div class="step-num">02</div>
                     <h3>Select one seat</h3>
-                    <p>Available seats can be selected on the grid. Booked seats remain disabled so the layout reflects real state.</p>
+                    <p>Available seats can be selected on the grid. Booked seats can be clicked to cancel and release them back to available.</p>
                 </div>
                 <div>
                     <div class="step-num">03</div>
@@ -604,7 +609,8 @@
 
             if (seat.status === 'booked') {
                 btn.classList.add('booked');
-                btn.disabled = true;
+                btn.title = 'Click to cancel booking';
+                btn.addEventListener('click', () => cancelSeat(seat));
             } else {
                 if (selected && selected.id === seat.id) {
                     btn.classList.add('selected');
@@ -682,6 +688,34 @@
             showNotice('Booking request failed. Check the server connection.', 'err');
             addLog(`POST book failed: ${err.message}`);
             bookBtn.disabled = false;
+        }
+    }
+
+    async function cancelSeat(seat) {
+        const token = document.getElementById('apiToken').value.trim();
+        if (!confirm(`Cancel booking for seat ${seat.seat}?`)) return;
+
+        try {
+            const res = await fetch('/api/tickets/cancel', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({ event_id: 1, seat_id: seat.id })
+            });
+            const data = await res.json();
+            if (res.status === 200) {
+                showNotice(`Seat ${seat.seat} released back to available.`, 'ok');
+                addLog(`POST cancel seat ${seat.id} -> 200`);
+                await loadSeats();
+            } else {
+                showNotice(data.error || `Cancel failed (HTTP ${res.status})`, 'err');
+                addLog(`POST cancel seat ${seat.id} -> ${res.status}`);
+            }
+        } catch (err) {
+            showNotice('Cancel request failed.', 'err');
+            addLog(`POST cancel failed: ${err.message}`);
         }
     }
 

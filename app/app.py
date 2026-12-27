@@ -21,8 +21,17 @@ db_pool = pool.SimpleConnectionPool(
     password=DB_PASS
 )
 
+_sentinels_env = os.environ.get(
+    "REDIS_SENTINELS",
+    "192.168.56.12:26379,192.168.56.13:26379"
+)
+SENTINEL_HOSTS = []
+for item in _sentinels_env.split(","):
+    host, port = item.strip().split(":")
+    SENTINEL_HOSTS.append((host, int(port)))
+
 sentinel = Sentinel(
-    [("192.168.56.12", 26379), ("192.168.56.13", 26379)],
+    SENTINEL_HOSTS,
     socket_timeout=0.5,
     password=REDIS_PASS,
     sentinel_kwargs={"password": REDIS_PASS}
@@ -132,12 +141,65 @@ def book_ticket():
             )
             booking_id = cur.fetchone()[0]
             conn.commit()
+
+        try:
+            r.delete(f"event:{event_id}:seats")
+        except Exception:
+            pass
+
         return jsonify({"status": "booked", "seat_id": seat_id, "booking_id": booking_id}), 201
     except Exception as e:
         conn.rollback()
         return jsonify({"error": str(e)}), 500
     finally:
         db_pool.putconn(conn)
+@app.route("/api/tickets/cancel", methods=["POST"])
+def cancel_ticket():
+    auth_header = request.headers.get("Authorization")
+    if auth_header != f"Bearer {API_TOKEN}":
+        return jsonify({"error": "Unauthorized API abuse blocked"}), 401
 
+    data = request.get_json(silent=True) or {}
+    event_id = data.get("event_id", 1)
+    seat_id = data.get("seat_id")
+
+    if not seat_id:
+        return jsonify({"error": "Missing seat_id"}), 400
+
+    conn = db_pool.getconn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM bookings WHERE seat_id=%s RETURNING id;",
+                (seat_id,)
+            )
+            deleted = cur.fetchone()
+            if not deleted:
+                conn.rollback()
+                return jsonify({"error": "No booking found for seat"}), 404
+
+            cur.execute(
+                "UPDATE seats SET status='available', version=version+1 "
+                "WHERE id=%s AND event_id=%s RETURNING id;",
+                (seat_id, event_id)
+            )
+            conn.commit()
+
+        lock_key = f"event:{event_id}:booked_seats"
+        cache_key = f"event:{event_id}:seats"
+        try:
+            r = get_redis_master()
+            r.srem(lock_key, str(seat_id))
+            r.delete(cache_key)
+        except Exception:
+            pass
+
+        return jsonify({"status": "cancelled", "seat_id": seat_id}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        db_pool.putconn(conn)
+        
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
