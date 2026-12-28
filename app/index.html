@@ -3,19 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FlashTix — Flash-Sale Ticket Booking</title>
+    <title>FlashTix - Flash-Sale Ticket Booking</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #f7f6f2;
-            --surface: #ffffff;
-            --ink: #181816;
-            --muted: #62615c;
-            --line: #dedcd5;
-            --accent: #3f5a52;
-            --accent-soft: #e9efec;
+            --bg: #f4f3ee;
+            --surface: rgba(255, 255, 255, 0.92);
+            --ink: #1b1b19;
+            --muted: #5c5b56;
+            --line: #d6d3cb;
+            --accent: #2f3e3a;
+            --accent-hover: #22302c;
+            --accent-soft: #e6ece9;
             --warn: #8b3a32;
         }
 
@@ -30,7 +31,11 @@
         }
 
         body {
-            background: var(--bg);
+            background-color: var(--bg);
+            background-image: linear-gradient(rgba(244, 243, 238, 0.86), rgba(244, 243, 238, 0.90)), url("/images/seats2.jpg");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
             color: var(--ink);
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             font-size: 16px;
@@ -54,10 +59,11 @@
             margin: 0 auto;
         }
 
-        /* Header */
         header {
             border-bottom: 1px solid var(--line);
             padding: 20px 0;
+            background: rgba(244, 243, 238, 0.75);
+            backdrop-filter: blur(4px);
         }
 
         .nav {
@@ -90,9 +96,14 @@
             color: var(--ink);
         }
 
-        /* Hero */
         .hero {
-            padding: 88px 0 72px;
+            padding: 96px 0 84px;
+            max-width: none;
+            border-top: none;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .hero-inner {
             max-width: 720px;
         }
 
@@ -128,11 +139,12 @@
             font-weight: 500;
             border: 1px solid var(--accent);
             cursor: pointer;
-            transition: background 0.15s ease, transform 0.15s ease;
+            transition: background 0.15s ease, border-color 0.15s ease;
         }
 
         .btn:hover:not(:disabled) {
-            background: #324942;
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
         }
 
         .btn:disabled {
@@ -141,17 +153,17 @@
         }
 
         .btn-secondary {
-            background: transparent;
+            background: rgba(255, 255, 255, 0.78);
             color: var(--ink);
             border: 1px solid var(--line);
         }
 
         .btn-secondary:hover:not(:disabled) {
-            background: var(--surface);
-            border-color: var(--ink);
+            background: #ffffff;
+            border-color: var(--accent);
+            color: var(--accent);
         }
 
-        /* Sections */
         section {
             padding: 64px 0;
             border-top: 1px solid var(--line);
@@ -171,7 +183,6 @@
             color: var(--muted);
         }
 
-        /* What is offered - clean two-column editorial list */
         .offers {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -179,8 +190,10 @@
         }
 
         .offer-item {
-            padding-top: 18px;
+            padding: 18px 20px;
             border-top: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.65);
+            border-radius: 4px;
         }
 
         .offer-item h3 {
@@ -193,7 +206,6 @@
             font-size: 0.95rem;
         }
 
-        /* Interactive seat map section */
         .booking-layout {
             display: grid;
             grid-template-columns: 1.5fr 1fr;
@@ -206,15 +218,74 @@
             border: 1px solid var(--line);
             border-radius: 6px;
             padding: 28px;
+            box-shadow: 0 8px 24px rgba(27, 27, 25, 0.06);
         }
 
         .panel-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
             font-size: 0.85rem;
             color: var(--muted);
+        }
+
+        .seat-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--line);
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .legend {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            display: inline-block;
+            border: 1px solid var(--line);
+        }
+
+        .dot.avail { background: #f5f4ef; }
+        .dot.sel { background: var(--accent); border-color: var(--accent); }
+        .dot.bk { background: #e5e3dc; border-color: #cfcbbf; }
+
+        .filter-group {
+            display: flex;
+            gap: 6px;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: 1px solid var(--line);
+            color: var(--muted);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
         }
 
         .stage-bar {
@@ -237,13 +308,13 @@
         .seat {
             aspect-ratio: 1 / 1;
             border: 1px solid var(--line);
-            background: var(--bg);
+            background: #f5f4ef;
             color: var(--ink);
             border-radius: 4px;
             font-size: 0.72rem;
             font-weight: 500;
             cursor: pointer;
-            transition: border-color 0.12s ease, background 0.12s ease;
+            transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
         }
 
         .seat:hover:not(:disabled) {
@@ -257,9 +328,9 @@
         }
 
         .seat.booked {
-            background: #eeece6;
-            border-color: #d8d4cc;
-            color: #9b988f;
+            background: #e5e3dc;
+            border-color: #cfcbbf;
+            color: #8f8c82;
             cursor: pointer;
         }
 
@@ -273,6 +344,7 @@
             border: 1px solid var(--line);
             border-radius: 6px;
             padding: 28px;
+            box-shadow: 0 8px 24px rgba(27, 27, 25, 0.06);
         }
 
         .booking-form h3 {
@@ -296,7 +368,7 @@
             padding: 10px 12px;
             border: 1px solid var(--line);
             border-radius: 4px;
-            background: var(--bg);
+            background: #f5f4ef;
             color: var(--ink);
             font-family: inherit;
             font-size: 0.92rem;
@@ -305,7 +377,7 @@
         .field input:focus {
             outline: 1px solid var(--accent);
             border-color: var(--accent);
-            background: var(--surface);
+            background: #ffffff;
         }
 
         .notice {
@@ -325,7 +397,7 @@
         .notice.ok {
             border-color: #b8cbc2;
             background: var(--accent-soft);
-            color: #263b35;
+            color: #22302c;
         }
 
         .notice.err {
@@ -350,11 +422,17 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         }
 
-        /* How it works - numbered steps without cards */
         .steps {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 36px;
+        }
+
+        .steps > div {
+            background: rgba(255, 255, 255, 0.65);
+            padding: 20px;
+            border-radius: 6px;
+            border-top: 1px solid var(--line);
         }
 
         .step-num {
@@ -374,10 +452,58 @@
             font-size: 0.93rem;
         }
 
-        /* Footer / contact */
+        /* Live System Status strip */
+        .status-strip {
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            padding: 16px 0;
+            background: rgba(255, 255, 255, 0.72);
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .status-inner {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .status-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .status-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3f5a52;
+            display: inline-block;
+        }
+
+        .status-dot.warn {
+            background: var(--warn);
+        }
+
+        .status-item strong {
+            color: var(--ink);
+            font-weight: 500;
+        }
+
         footer {
             border-top: 1px solid var(--line);
             padding: 56px 0 72px;
+            background: rgba(244, 243, 238, 0.78);
         }
 
         .footer-grid {
@@ -445,11 +571,15 @@
 </header>
 
 <main>
-    <section class="wrap hero" style="border-top:none;">
-        <div class="eyebrow">Flash-sale ticket booking</div>
-        <h1>Reserve a seat for the 2026 season concert without double-booking.</h1>
-        <p>FlashTix holds seat availability in cache and confirms reservations in a relational database, so two people cannot claim the same seat at the same moment.</p>
-        <a class="btn" href="#booking">Choose a seat</a>
+    <section class="hero">
+        <div class="wrap">
+            <div class="hero-inner">
+                <div class="eyebrow">Flash-sale ticket booking</div>
+                <h1>Reserve a seat for the 2026 season concert without double-booking.</h1>
+                <p>FlashTix holds seat availability in cache and confirms reservations in a relational database, so two people cannot claim the same seat at the same moment.</p>
+                <a class="btn" href="#booking">Choose a seat</a>
+            </div>
+        </div>
     </section>
 
     <section id="offered">
@@ -492,6 +622,19 @@
                         <span id="statsText">Loading seats...</span>
                         <span id="sourceText">source: —</span>
                     </div>
+
+                    <div class="seat-toolbar">
+                        <div class="legend" aria-label="Seat legend">
+                            <span><i class="dot avail"></i> Available</span>
+                            <span><i class="dot sel"></i> Selected</span>
+                            <span><i class="dot bk"></i> Booked</span>
+                        </div>
+                        <div class="filter-group" role="group" aria-label="Seat filter">
+                            <button type="button" id="filterAll" class="filter-btn active">All seats</button>
+                            <button type="button" id="filterAvail" class="filter-btn">Available only</button>
+                        </div>
+                    </div>
+
                     <div class="stage-bar">Front stage</div>
                     <div id="seatGrid" class="seat-grid" role="group" aria-label="Seat map"></div>
                 </div>
@@ -551,6 +694,29 @@
     </section>
 </main>
 
+<!-- Live system status strip -->
+<section class="status-strip" aria-label="Live system status">
+    <div class="wrap status-inner">
+        <div class="status-items">
+            <div class="status-item">
+                <span class="status-dot" id="dotApi"></span>
+                <span>API: <strong id="statusApi">checking...</strong></span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot" id="dotDb"></span>
+                <span>Database: <strong id="statusDb">checking...</strong></span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot" id="dotRedis"></span>
+                <span>Redis Sentinel Master: <strong id="statusRedis">checking...</strong></span>
+            </div>
+        </div>
+        <div class="status-item">
+            <span>Cache read source: <strong id="statusSource">—</strong></span>
+        </div>
+    </div>
+</section>
+
 <footer id="contact">
     <div class="wrap footer-grid">
         <div>
@@ -558,7 +724,7 @@
             <p>This site is part of the CYB403 Cloud Computing Security lab for Group 1. If you need access to the repository or have a question about the deployment, reach out to the team.</p>
         </div>
         <div class="footer-meta">
-            <div><strong>Project</strong> FlashTix — Flash-Sale Ticket Booking</div>
+            <div><strong>Project</strong> FlashTix - Flash-Sale Ticket Booking</div>
             <div><strong>Course</strong> CYB403 Cloud Computing Security</div>
             <div><strong>Group</strong> Group 1</div>
             <div><strong>Repository</strong> github.com/Emmy1223/flashtix-lab</div>
@@ -569,6 +735,7 @@
 <script>
     let seats = [];
     let selected = null;
+    let filterMode = 'all';
 
     const seatGrid = document.getElementById('seatGrid');
     const statsText = document.getElementById('statsText');
@@ -578,6 +745,16 @@
     const refreshBtn = document.getElementById('refreshBtn');
     const notice = document.getElementById('notice');
     const logList = document.getElementById('log');
+    const filterAll = document.getElementById('filterAll');
+    const filterAvail = document.getElementById('filterAvail');
+
+    const statusApi = document.getElementById('statusApi');
+    const statusDb = document.getElementById('statusDb');
+    const statusRedis = document.getElementById('statusRedis');
+    const statusSource = document.getElementById('statusSource');
+    const dotApi = document.getElementById('dotApi');
+    const dotDb = document.getElementById('dotDb');
+    const dotRedis = document.getElementById('dotRedis');
 
     function addLog(text) {
         const li = document.createElement('li');
@@ -600,7 +777,11 @@
 
     function renderSeats() {
         seatGrid.innerHTML = '';
-        seats.forEach(seat => {
+        const list = filterMode === 'available'
+            ? seats.filter(s => s.status === 'available')
+            : seats;
+
+        list.forEach(seat => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'seat';
@@ -628,6 +809,28 @@
         });
     }
 
+    async function loadStatus() {
+        try {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+            statusApi.textContent = data.api || 'unknown';
+            dotApi.className = 'status-dot' + (data.api === 'ok' ? '' : ' warn');
+
+            statusDb.textContent = data.database || 'unknown';
+            dotDb.className = 'status-dot' + (data.database === 'ok' ? '' : ' warn');
+
+            statusRedis.textContent = data.redis_master || 'unknown';
+            dotRedis.className = 'status-dot' + (data.redis_master && data.redis_master !== 'unavailable' ? '' : ' warn');
+        } catch (err) {
+            statusApi.textContent = 'offline';
+            statusDb.textContent = 'offline';
+            statusRedis.textContent = 'offline';
+            dotApi.className = 'status-dot warn';
+            dotDb.className = 'status-dot warn';
+            dotRedis.className = 'status-dot warn';
+        }
+    }
+
     async function loadSeats() {
         try {
             const res = await fetch('/api/events/1/seats');
@@ -637,6 +840,7 @@
             const availableCount = seats.filter(s => s.status === 'available').length;
             statsText.textContent = `${availableCount} of ${seats.length} seats available`;
             sourceText.textContent = `source: ${json.source}`;
+            statusSource.textContent = json.source || '—';
 
             renderSeats();
             addLog(`GET seats -> 200 (${json.source})`);
@@ -679,6 +883,7 @@
                 selected = null;
                 selectedInput.value = 'None selected';
                 await loadSeats();
+                await loadStatus();
             } else {
                 showNotice(data.error || `Request returned HTTP ${res.status}.`, 'err');
                 addLog(`POST book seat ${selected.id} -> ${res.status}`);
@@ -709,6 +914,7 @@
                 showNotice(`Seat ${seat.seat} released back to available.`, 'ok');
                 addLog(`POST cancel seat ${seat.id} -> 200`);
                 await loadSeats();
+                await loadStatus();
             } else {
                 showNotice(data.error || `Cancel failed (HTTP ${res.status})`, 'err');
                 addLog(`POST cancel seat ${seat.id} -> ${res.status}`);
@@ -719,13 +925,30 @@
         }
     }
 
+    filterAll.addEventListener('click', () => {
+        filterMode = 'all';
+        filterAll.classList.add('active');
+        filterAvail.classList.remove('active');
+        renderSeats();
+    });
+
+    filterAvail.addEventListener('click', () => {
+        filterMode = 'available';
+        filterAvail.classList.add('active');
+        filterAll.classList.remove('active');
+        renderSeats();
+    });
+
     bookBtn.addEventListener('click', bookSeat);
     refreshBtn.addEventListener('click', () => {
         clearNotice();
         loadSeats();
+        loadStatus();
     });
 
     loadSeats();
+    loadStatus();
+    setInterval(loadStatus, 15000);
 </script>
 
 </body>

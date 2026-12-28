@@ -89,6 +89,7 @@ services:
     working_dir: /var/www/flashtix
     volumes:
       - ./app:/var/www/flashtix
+      - ./images:/var/www/flashtix/images:ro
     environment:
       DB_HOST: db
       DB_PASS: FlashTix_DB_Pass_2026

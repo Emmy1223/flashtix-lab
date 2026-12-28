@@ -60,6 +60,10 @@ def index():
 def health():
     return jsonify({"status": "ok"}), 200
 
+@app.route("/images/<path:filename>", methods=["GET"])
+def serve_image(filename):
+    return send_from_directory("/var/www/flashtix/images", filename)
+
 @app.route("/api/events/<int:event_id>/seats", methods=["GET"])
 def get_seats(event_id):
     cache_key = f"event:{event_id}:seats"
@@ -200,6 +204,31 @@ def cancel_ticket():
         return jsonify({"error": str(e)}), 500
     finally:
         db_pool.putconn(conn)
-        
+@app.route("/api/status", methods=["GET"])
+def system_status():
+    db_ok = False
+    redis_master = "unknown"
+    try:
+        conn = db_pool.getconn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1;")
+            cur.fetchone()
+        db_pool.putconn(conn)
+        db_ok = True
+    except Exception:
+        pass
+
+    try:
+        m = sentinel.discover_master("mymaster")
+        redis_master = f"{m[0]}:{m[1]}"
+    except Exception:
+        redis_master = "unavailable"
+
+    return jsonify({
+        "api": "ok",
+        "database": "ok" if db_ok else "degraded",
+        "redis_master": redis_master
+    }), 200
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
